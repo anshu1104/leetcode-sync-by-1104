@@ -65,6 +65,24 @@ async function handle(msg,sender){
     if(c.paused||!c.token)return;
     return enqueue(msg.item);
   }
+  if(sender.url===chrome.runtime.getURL('import.html')){
+    if(!['import-state','import-batch'].includes(msg.type))throw Error('Invalid import request.');
+    const {target,token,paused}=await config();
+    if(!target||!token||paused)throw Error('Connect GitHub and enable sync before importing.');
+    if(!msg.target||['repo','branch','private','owner'].some(k=>msg.target[k]!==target[k]))
+      throw Error('Connection changed. Restart the import.');
+    const api=github(token,target.repo);
+    if(msg.type==='import-state')return {rows:await api.archive(target.branch,target.private)};
+    if(!Array.isArray(msg.items)||!msg.items.length||msg.items.length>10)throw Error('Invalid import batch.');
+    const items=msg.items.map(raw=>{
+      if(!validUser(raw?.author)||raw.author.toLowerCase()!==target.owner||!/^\d+$/.test(raw.submission))
+        throw Error('Submission author or ID could not be verified.');
+      return capture(raw);
+    });
+    const result=await api.pushMany(items,target.branch,target.private);
+    await status('Past import: '+result.count+' archived','✓','#267950',{count:result.count,sha:result.sha||''});
+    return result;
+  }
   if(sender.url!==chrome.runtime.getURL('popup.html'))return;
   switch(msg.type){
     case 'connect':{
@@ -102,7 +120,7 @@ async function handle(msg,sender){
 }
 let tail=Promise.resolve();
 function serial(task){
-  tail=tail.then(task).then(()=>({ok:true})).catch(async e=>{
+  tail=tail.then(task).then(result=>({ok:true,result})).catch(async e=>{
     const message=e.message==='Failed to fetch'?'Network unavailable. Check your connection.':e.message;
     await status(message,'!','#bd4436');
     return {error:message};
@@ -110,7 +128,7 @@ function serial(task){
   return tail;
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
-  if(msg.type==='state' && sender.id===chrome.runtime.id && sender.url===chrome.runtime.getURL('popup.html')){
+  if(msg.type==='state' && sender.id===chrome.runtime.id && [chrome.runtime.getURL('popup.html'),chrome.runtime.getURL('import.html')].includes(sender.url)){
     config().then(({token,queue,...safe})=>reply({...safe,connected:!!token,pending:queue.length})).catch(()=>reply({connected:false,message:'Reload the extension.'}));
   }else serial(()=>handle(msg,sender)).then(reply);
   return true;

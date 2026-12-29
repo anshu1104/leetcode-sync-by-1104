@@ -7,6 +7,7 @@ A free Chrome extension by Anshu Kumar for archiving accepted LeetCode solutions
 ## Features
 
 - Sync accepted submissions from your configured LeetCode username.
+- Import past accepted solutions in batches from your visible Practice History.
 - Connect your own GitHub repository without a separate server.
 - Organize solutions by topic, problem number, title, difficulty and language.
 - Update the README index and source files together in a single Git commit.
@@ -44,13 +45,23 @@ The index format is compatible with the original [archive.py](https://github.com
 
 Already archived problems are skipped even if submitted again. Topic placement uses available LeetCode tags, with a language or Uncategorized fallback. To test without writing a duplicate, open an archived problem's description, then your accepted submission in the same tab and choose **Sync open submission**.
 
+## Import past solutions (v2.1.0)
+
+1. Sign in to your LeetCode account in desktop Chrome and connect the extension to your own GitHub archive.
+2. Open the extension and choose **Import Past Solutions**.
+3. Confirm your LeetCode username, repository, default branch and visibility. Check the upload consent and click **Start import**.
+4. Keep the import dashboard and its temporary LeetCode tab open. The dashboard scans Practice History, checks the visible submissions for each new problem, and reads the accepted code and problem details. It uploads up to ten problems per commit and updates the same topic/difficulty index.
+5. Review the counters and activity log. Already archived problems are skipped. Click **Stop import** to stop after the current operation; rerun to resume by rescanning and skipping committed problems.
+
+Import time depends on the number of problems and page loading speed. Unrecognized pages, missing submissions, unsupported code/languages, mismatched authors and pagination issues are reported, not silently treated as imported. Where the submission list exposes pagination, the importer follows it; it cannot guarantee every submission is visible or every account/layout is supported. If you are importing hundreds of solutions, allow time and leave the browser open. GitHub commits reflect import time, not the original submission date. This imports one accepted solution per problem, not every historical attempt.
+
 ## Privacy and limitations
 
 See [PRIVACY.md](PRIVACY.md). There are no embedded credentials, analytics services or paid backends. The selected repository's visibility determines who can see your source and comments. Pause syncing before submitting material you must keep private, including restricted contests. For private use, select a private repository.
 
 Tokens and pending source are held locally. Tokens are session-only by default; **Stay connected** optionally saves the token unencrypted in your Chrome profile. Disconnect clears the local connection and pending queue, and you can revoke a token separately on GitHub. Closing Chrome clears pending uploads even with an optionally saved token.
 
-This extension depends on the English desktop LeetCode layout and numeric submission detail routes. If the layout changes or a full navigation loses the cached description, open Description, then your Accepted submission, then click **Sync open submission**. It does not bulk scan historical submissions, capture contest-only routes or automatically sync work done on other devices. Review the popup status. GitHub Releases require manual updates.
+This extension depends on the English desktop LeetCode layout and numeric submission detail routes. If the layout changes or a full navigation loses the cached description, open Description, then your Accepted submission, then click **Sync open submission**. Historical import uses the visible English desktop Practice History and submission lists; it does not capture contest-only routes or automatically sync work done on other devices. Review the popup status. GitHub Releases require manual updates.
 
 ## Source and tests
 
@@ -61,7 +72,8 @@ This extension depends on the English desktop LeetCode layout and numeric submis
 | github.mjs | Read and commit to the selected repository |
 | worker.js | Manage connections, queue and retries |
 | popup.* | Account setup and status dashboard |
+| import.* / import-core.mjs | Consent, history scan, progress, cancellation and duplicate filtering |
 
-Run `node tests/sync.mjs` with Node.js 22.16 or later. Tests use fixtures and mocked browser and GitHub APIs; they do not require a token or create real commits. See [START-HERE.txt](START-HERE.txt) for an installation guide in Hinglish.
+Run `node tests/sync.mjs && node tests/import.mjs` with Node.js 22.16 or later. Tests use fixtures and mocked browser and GitHub APIs; they do not require a token or create real commits. See [START-HERE.txt](START-HERE.txt) for an installation guide in Hinglish.
 
 Independent project. No affiliation with LeetCode, GitHub or Google.

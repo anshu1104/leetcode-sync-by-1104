@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "leetcode sync by 1104",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minimum_chrome_version": "120",
-  "description": "Automatically archive your accepted LeetCode solutions in your GitHub repository, organized by topic and difficulty.",
+  "description": "Archive new and past accepted LeetCode solutions in your GitHub repository, organized by topic and difficulty.",
   "icons": {
     "16": "16.png",
     "32": "32.png",
@@ -28,7 +28,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://leetcode.com/problems/*"
+        "https://leetcode.com/problems/*",
+        "https://leetcode.com/progress*"
       ],
       "js": [
         "capture.js"

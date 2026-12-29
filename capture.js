@@ -56,8 +56,61 @@
     if(!found || !meta || (!manual && found.code===armed?.old && r[2]===armed.previous)) return;
     return {...meta,...found,submission:r[2]};
   }
+  const visible=e=>e.getClientRects().length>0;
+  function nextControl(){
+    const candidates=[...document.querySelectorAll('button[aria-label]')].filter(b=>visible(b)&&/^next(?: page)?$/i.test(b.getAttribute('aria-label').trim()));
+    if(candidates.length!==1)return null;
+    return candidates[0];
+  }
+  const disabled=b=>b.disabled||b.getAttribute('aria-disabled')==='true';
+  function history(){
+    if(!/^\/progress\/?$/.test(location.pathname))return null;
+    const entries=new Map();
+    for(const a of document.querySelectorAll('a[href^="/problems/"]')){
+      const slug=a.pathname.match(/^\/problems\/([a-z0-9-]+)\/?$/)?.[1];
+      const title=a.textContent.trim().match(/^(\d+)\. (.+)$/);
+      const row=a.closest('[role="row"],tr');
+      if(!slug||!title||!row||!visible(a))continue;
+      entries.set(slug,{id:+title[1],slug,title:title[2]});
+    }
+    if(!entries.size)return null;
+    const next=nextControl();
+    return {entries:[...entries.values()],next:next?!disabled(next):null};
+  }
+  function attempts(slug){
+    if(location.pathname.replace(/\/$/,'')!=='/problems/'+slug+'/submissions')return null;
+    const entries=new Map();
+    for(const a of document.querySelectorAll('a[href^="/problems/'+slug+'/submissions/"]')){
+      const id=a.pathname.match(/\/submissions\/(\d+)\/?$/)?.[1];
+      const lines=a.innerText.trim().split(/\n/).map(t=>t.trim());
+      if(id&&visible(a))entries.set(id,{id,accepted:lines.includes('Accepted')});
+    }
+    if(!entries.size)return null;
+    const next=nextControl();
+    return {entries:[...entries.values()],next:next?!disabled(next):null};
+  }
+  function importRead(msg) {
+    const r=route();
+    if(msg.step==='history')return history();
+    if(msg.step==='history-next'||msg.step==='attempts-next'){
+      const data=msg.step==='history-next'?history():r&&attempts(r[1]);
+      const button=nextControl();
+      if(!data||!button||disabled(button))return false;
+      button.click();return true;
+    }
+    if(!r||r[1]!==msg.slug)return null;
+    if(msg.step==='metadata')return metadata(r[1])||null;
+    if(msg.step==='attempts')return attempts(r[1]);
+    if(msg.step==='source'&&r[2]===msg.submission){
+      const found=result();
+      return found?{...found,slug:r[1],submission:r[2]}:null;
+    }
+    return null;
+  }
   chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
-    if(sender.id===chrome.runtime.id && msg.type==='inspect') respond(read(true)||null);
+    if(sender.id!==chrome.runtime.id)return;
+    if(msg.type==='inspect')respond(read(true)||null);
+    if(msg.type==='import-read'&&sender.url===chrome.runtime.getURL('import.html'))respond(importRead(msg));
   });
   const timer=setInterval(async()=>{
     if(!chrome.runtime?.id) return clearInterval(timer);

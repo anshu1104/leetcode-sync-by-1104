@@ -88,3 +88,17 @@ export function plan(readme,files,item) {
     ['README.md',before+start+'\n'+index(rows)+'\n'+end+after]
   ].map(([path,content])=>({path,content,type:'blob',mode:'100644'}))};
 }
+
+// Apply a bounded batch to an in-memory index, emitting one updated README.
+export function planMany(readme,files,items) {
+  let text=readme, paths=[...files], changes=[], added=[], skipped=[];
+  for (const item of items) {
+    const change=plan(text,paths,item);
+    if(change.duplicate){skipped.push(item.id);continue}
+    const entries=change.files.filter(f=>f.path!=='README.md');
+    changes.push(...entries);paths.push(...entries.map(f=>f.path));
+    text=change.files.find(f=>f.path==='README.md').content;added.push(item.id);
+  }
+  if(added.length) changes.push({path:'README.md',content:text,type:'blob',mode:'100644'});
+  return {files:changes,added,skipped,count:readIndex(text).rows.length};
+}

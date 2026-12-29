@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Import past solutions · leetcode sync by 1104</title><link rel="stylesheet" href="import.css"></head>
+<body>
+<header><img src="48.png" width="44" height="44" alt=""><div><h1>Import Past Solutions</h1><p>leetcode sync by 1104</p></div></header>
+<main>
+  <section><h2>Destination</h2><p id="destination">Checking your connection…</p><p id="visibility"></p><p>Sign in to your own LeetCode account in this Chrome profile. We'll read your Practice History and look for an accepted submission for each problem. Existing archive entries will not be overwritten.</p>
+  <label><input type="checkbox" id="consent"> I want to upload my own past accepted solutions to the repository shown above.</label>
+  <div class="actions"><button id="start" disabled>Start import</button><button id="stop" disabled>Stop import</button></div>
+  <p class="note">Keep this tab and the opened LeetCode tab open until finished. You can stop and rerun safely. A stopped import keeps completed commits; unsaved work is scanned again next time.</p></section>
+  <section><h2>Progress</h2><div class="stats"><div><strong id="found">0</strong>Found</div><div><strong id="done">0</strong>Checked</div><div><strong id="uploaded">0</strong>Uploaded</div><div><strong id="skipped">0</strong>Already archived</div><div><strong id="unavailable">0</strong>No visible accepted</div><div><strong id="failed">0</strong>Could not read</div></div>
+  <progress id="bar" max="1" value="0"></progress><p id="status" role="status">Ready when connected.</p><ul id="log" aria-label="Import activity"></ul></section>
+</main><script type="module" src="import.js"></script></body></html>

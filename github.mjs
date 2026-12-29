@@ -1,4 +1,4 @@
-import {plan,prepare,readIndex} from './archive.mjs';
+import {planMany,prepare,readIndex} from './archive.mjs';
 
 export function normalizeRepo(input) {
   const repo=String(input||'').trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'').replace(/\.git$/,'');
@@ -51,24 +51,39 @@ export function github(token,target,request=fetch) {
     if(s.empty) throw Error('Initialize your new repository with a README on GitHub, then connect again. No changes made.');
     return {...target,count:readIndex(s.text).rows.length};
   }
-  async function push(item,branch,privateRepo) {
+  async function checked(branch,privateRepo) {
     const target=await info();
     if(target.branch!==branch||target.private!==privateRepo)throw Error('Default branch or repository visibility changed. Disconnect and reconnect to confirm.');
+    return target;
+  }
+  async function archive(branch,privateRepo) {
+    await checked(branch,privateRepo);
+    const s=await snapshot(branch);
+    if(s.empty)throw Error('Initialize the repository with a README.');
+    return readIndex(s.text).rows.map(({id,slug})=>({id,slug}));
+  }
+  async function pushMany(items,branch,privateRepo) {
+    await checked(branch,privateRepo);
+    if(!items.length || items.length>10)throw Error('Invalid import batch.');
     for(let i=0;i<3;i++) {
       const s=await snapshot(branch);
       if(s.empty)throw Error('Repository has no commits. Initialize it with a README and retry.');
-      const change=plan(s.text,s.paths,item);
-      if(change.duplicate) return {duplicate:true,count:change.count};
+      const change=planMany(s.text,s.paths,items);
+      if(!change.added.length) return {added:[],skipped:change.skipped,count:change.count};
       const tree=await api('/git/trees','POST',{base_tree:s.base,tree:change.files});
-      const commit=await api('/git/commits','POST',{message:'Solve #'+item.id+' '+item.title+' ('+item.difficulty+')',tree:tree.sha,parents:[s.head]});
+      const commit=await api('/git/commits','POST',{message:items.length===1?'Solve #'+items[0].id+' '+items[0].title+' ('+items[0].difficulty+')':'Import '+change.added.length+' accepted LeetCode solutions',tree:tree.sha,parents:[s.head]});
       try {
         const ref=await api('/git/refs/heads/'+branchPath(branch),'PATCH',{sha:commit.sha,force:false});
         if(ref.object.sha!==commit.sha) throw Error('Could not verify the new commit.');
-        return {sha:commit.sha,count:change.count};
+        return {sha:commit.sha,count:change.count,added:change.added,skipped:change.skipped};
       } catch(e) {
         if(![409,422].includes(e.status) || i===2 || (await api('/commits/'+branchPath(branch))).sha===s.head) throw e;
       }
     }
   }
-  return {connect,push};
+  async function push(item,branch,privateRepo){
+    const result=await pushMany([item],branch,privateRepo);
+    return {...result,duplicate:!result.added.length};
+  }
+  return {connect,push,archive,pushMany};
 }

@@ -1,4 +1,4 @@
-leetcode sync by 1104  •  v2.0.0  •  free GitHub download
+leetcode sync by 1104  •  v2.1.0  •  free GitHub download
 
 1. GitHub Releases se ZIP download karo, extract karke folder ko safe jagah rakho.
 2. Chrome mein chrome://extensions kholo. Developer mode ON karo.
@@ -20,6 +20,13 @@ Network issue mein Retry pending uploads dabao. Chrome restart par pending queue
 clear ho jayegi. Stay connected optional hai aur token local Chrome profile mein
 bina encryption save karta hai; default session-only safer hai. Disconnect aur
 GitHub settings se token revoke kar sakte ho.
+
+Purane solutions: popup mein Import Past Solutions dabao, destination check karo,
+checkbox tick karo aur Start import dabao. LeetCode login hona chahiye. Dono
+tabs khule rakho. Existing problems skip honge, up to 10 solutions ek commit
+mein jayenge. Stop kar sakte ho; dobara Start karne par committed solutions
+skip honge. Progress aur activity log check karo: visible history incomplete
+ya layout change hone par kuch solutions import nahi ho sakte.
 
 Version updates: Releases se latest ZIP download karo, same folder mein extract
 karo, chrome://extensions pe Reload dabao. GitHub download free hai, Chrome Web

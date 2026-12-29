@@ -20,7 +20,7 @@ async function refresh(){
   }
   $('count').textContent=s.count??'–';$('pending').textContent=s.pending;
   $('mode').textContent=s.paused?'Off':'On';$('pause').textContent=s.paused?'Resume':'Pause';
-  $('retry').hidden=!s.pending;$('sync').disabled=$('retry').disabled=!!s.paused;
+  $('retry').hidden=!s.pending;$('sync').disabled=$('retry').disabled=$('import').disabled=!!s.paused;
   $('persistence').textContent=s.remember?'Token saved on this device.':'Session only. Reconnect after restarting Chrome.';
   message(s.message);
   $('commit').hidden=!s.connected||!/^([a-f0-9]{40})$/.test(s.sha)||!s.message?.endsWith('· Uploaded');
@@ -54,6 +54,7 @@ $('form').onsubmit=e=>{
 $('pause').onclick=()=>action('pause',{paused:!state.paused});
 $('reconnect').onclick=()=>{editing=true;refresh()};
 $('disconnect').onclick=()=>{if(!state.pending||confirm('Disconnect and clear pending uploads from this session?'))action('disconnect')};
+$('import').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('import.html')});
 for(const id of ['retry','sync'])$(id).onclick=()=>action(id);
 chrome.storage.onChanged.addListener(()=>{if(!busy)refresh()});
 refresh();
