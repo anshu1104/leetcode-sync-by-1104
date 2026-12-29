@@ -1,0 +1,57 @@
+leetcode sync by 1104  •  Chrome on Mac  •  v1.0.0
+
+Install
+1. ZIP ko double-click karo. Extracted folder ko Documents mein rakho.
+2. Chrome mein chrome://extensions kholo aur Developer mode on karo.
+3. Load unpacked par click karke wahi folder select karo jisme manifest.json hai.
+4. Extensions menu se leetcode sync by 1104 pin karo. Folder ko move ya delete mat karna.
+
+Connect
+1. Extension kholo. Create a fine-grained token par click karo.
+   https://github.com/settings/personal-access-tokens/new
+2. GitHub account anshu1104 choose karo. Token ka naam aur expiry set karo.
+3. Repository access mein Only select repositories choose karo.
+   Sirf anshu1104/leetcode select karo.
+4. Repository permissions mein Contents ko Read and write do.
+   GitHub ka default Metadata read access rehne do. Extra permissions ki zarurat nahi hai.
+5. Token generate karo aur sirf extension ke password field mein paste karo.
+   Chat, code, screenshots aur GitHub repo mein token kabhi share mat karna.
+6. Connect & enable sync dabao. Archived count README se aata hai.
+   Connection check repo ko read karta hai. First new accepted upload write access verify karega.
+
+Privacy
+Default mein Chrome restart par dobara connect karna hoga. Stay connected optional hai.
+Isse token Chrome ke local profile mein bina encryption ke save hota hai. Sirf personal
+device par choose karo. Disconnect se saved token aur pending uploads clear ho jayenge.
+GitHub par token revoke karne ke liye https://github.com/settings/personal-access-tokens kholo.
+Extension LeetCode cookies aur password nahi padhta. Koi analytics ya external server nahi hai.
+GitHub API ko hi token aur upload bheja jata hai. Repo public hai. Code aur comments bhi
+public honge. Contest ya private code ke liye pehle Pause dabao.
+
+Use
+• Existing LeetCode tabs refresh karo. English desktop layout par Anshu1104 login use karo.
+• leetcode.com/problems/ par Description kholo. Submit ya Cmd+Enter use karo.
+• Accepted result aur submitted code load hone do. Extension icon pe ✓ upload, = duplicate,
+  aur ! error ke liye hai. Popup mein View commit se GitHub par check karo.
+• Pehle se archived question number ya slug skip hota hai. Naya solution main par ek commit
+  mein Solution file, problem.json aur README index ke saath upload hota hai.
+• Topic LeetCode tags ki priority se choose hota hai. Tags missing hone par language ya
+  Uncategorized folder use hota hai. Difficulty problem.json aur README mein dikhegi.
+• Auto-sync miss hua? Description kholo, phir usi tab mein Submissions se apna Accepted
+  result kholo. Code dikhne par extension mein Sync open submission dabao.
+• Network issue mein Retry pending uploads use karo. Queue isi browser session tak rahegi.
+  Temporary failures par 2 minute ke interval mein 3 retries tak ho sakti hain.
+• 401 / 403 par expiry aur repository permissions check karo. Reconnect karne par pending
+  uploads clear ho sakte hain. Zarurat pade toh manual sync use karo.
+• Existing README index ka format badla toh upload rukega. Pehle archive.py se index repair karo.
+• Ye version English desktop submission panel aur numbered source lines par depend karta hai.
+  Full page reloads, changed layouts, contests, mobile apps aur doosre browsers se submit
+  kiye solutions automatically detect nahi honge. Purani history ka background scan nahi hota.
+
+Quick check without a write
+Open an already archived question, visit Description, then open your own Accepted submission.
+Click Sync open submission. Already archived should appear without a new commit.
+
+Official guides
+https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world
+https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens

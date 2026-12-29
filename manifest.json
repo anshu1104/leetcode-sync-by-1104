@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "leetcode sync by 1104",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "description": "Sync new accepted solutions from Anshu1104 to anshu1104/leetcode with topic folders and an updated README.",
+  "icons":{"16":"16.png","32":"32.png","48":"48.png","128":"128.png"},
+  "action":{"default_title":"leetcode sync by 1104","default_popup":"popup.html"},
+  "background":{"service_worker":"worker.js","type":"module"},
+  "permissions":["storage","alarms"],
+  "host_permissions":["https://api.github.com/*"],
+  "content_scripts":[{"matches":["https://leetcode.com/problems/*"],"js":["capture.js"],"run_at":"document_idle"}],
+  "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'none'; connect-src https://api.github.com; base-uri 'none'"}
+}

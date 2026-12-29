@@ -1,0 +1,110 @@
+import {capture} from './archive.mjs';
+import {github} from './github.mjs';
+const {session,local}=chrome.storage;
+const ready=Promise.all([session,local].map(area=>area.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})));
+const retry='retry-upload';
+const status=async(message,badge='',color='#2b856a',extra={})=>{
+  await local.set({message,at:Date.now(),...extra});
+  await chrome.action.setBadgeBackgroundColor({color});
+  await chrome.action.setBadgeText({text:badge});
+};
+async function config(){
+  await ready;
+  const a=await local.get(['token','paused','message','at','count','sha']);
+  const b=await session.get(['token','queue']);
+  return {...a,remember:!!a.token,token:b.token||a.token,queue:b.queue||[]};
+}
+async function schedule() {
+  await chrome.alarms.create(retry,{delayInMinutes:2});
+}
+async function drain(){
+  const {queue,token,paused}=await config();
+  if (!token || paused || !queue.length) return;
+  await schedule();
+  while(queue.length) {
+    const item=queue[0];
+    await status('Uploading #'+item.id+'…','…','#3562ac');
+    try {
+      const r=await github(token).push(item);
+      queue.shift();
+      await session.set({queue});
+      await status('#'+item.id+' '+item.title+(r.duplicate?' · Already archived':' · Uploaded'),r.duplicate?'=':'✓','#267950',{count:r.count,sha:r.sha||''});
+    } catch(e) {
+      if(![401,403,404,422].includes(e.status) && (item.attempts||0)<3) {
+        item.attempts=(item.attempts||0)+1;
+        await session.set({queue});
+        await schedule();
+      } else await chrome.alarms.clear(retry);
+      throw e;
+    }
+  }
+  await chrome.alarms.clear(retry);
+}
+async function enqueue(raw) {
+  const {paused,token,queue}=await config();
+  if (!token || paused) throw Error('Connect GitHub and enable automatic sync first.');
+  const item=capture(raw);
+  if (!queue.some(r=>r.id===item.id)) queue.push(item);
+  await session.set({queue});
+  await drain();
+}
+async function handle(msg,sender){
+  await ready;
+  if(sender.id!==chrome.runtime.id) return;
+  if(msg.type==='accepted'){
+    const u=new URL(sender.url);
+    if(u.origin!=='https://leetcode.com'||sender.frameId!==0||!u.pathname.startsWith('/problems/'+msg.item.slug+'/')) return;
+    const c=await config();
+    if(c.paused||!c.token) return;
+    return enqueue(msg.item);
+  }
+  if(sender.url!==chrome.runtime.getURL('popup.html')) return;
+  switch(msg.type){
+    case 'connect': {
+      if(!/^github_pat_[a-zA-Z0-9_]{30,}$/.test(msg.token)) throw Error('Use a fine-grained GitHub token.');
+      const count=await github(msg.token).connect();
+      await session.remove('token');
+      await local.remove('token');
+      await (msg.remember?local:session).set({token:msg.token});
+      await status('Connected. Ready for your next Accepted result.','','#21816c',{count,paused:false,sha:''});
+      return drain();
+    }
+    case 'pause': {
+      await local.set({paused:msg.paused});
+      await status(msg.paused?'Auto-sync paused.':'Auto-sync enabled.',msg.paused?'II':'','#9b6526');
+      if(msg.paused) return chrome.alarms.clear(retry);
+      return drain();
+    }
+    case 'sync': {
+      const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+      const raw=await chrome.tabs.sendMessage(tab.id,{type:'inspect'}).catch(()=>null);
+      if(!raw) throw Error('Open your Accepted submission. If needed, visit Description first, then reopen that result.');
+      return enqueue(raw);
+    }
+    case 'retry': return drain();
+    case 'disconnect':
+      await chrome.alarms.clear(retry);
+      await session.clear();
+      await local.clear();
+      return chrome.action.setBadgeText({text:''});
+  }
+}
+let tail=Promise.resolve();
+function serial(task){
+  tail=tail.then(task).then(()=>({ok:true})).catch(async e=>{
+    const message=e.message==='Failed to fetch'?'Network unavailable. Check your connection.':e.message;
+    await status(message,'!','#bd4436');
+    return {error:message};
+  });
+  return tail;
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg.type==='state' && sender.url===chrome.runtime.getURL('popup.html')){
+    config().then(({token,queue,...safe})=>reply({...safe,connected:!!token,pending:queue.length}));
+  } else serial(()=>handle(msg,sender)).then(reply);
+  return true;
+});
+chrome.alarms.onAlarm.addListener(a=>{if(a.name===retry) serial(drain)});
+chrome.runtime.onStartup.addListener(()=>serial(async()=>{
+  if(!(await config()).token) await status('Connect GitHub to start syncing.','','#21816c',{sha:''});
+}));
