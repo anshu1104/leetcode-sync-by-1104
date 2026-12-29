@@ -8,6 +8,8 @@ async function refresh(){
   state=s;
   $('setup').hidden=s.connected&&!editing;
   $('dashboard').hidden=!s.connected||editing;
+  $('cancel').hidden=!s.connected;
+  $('switch').hidden=!!s.target?.login;
   if(!prefilled&&s.target){
     $('owner').value=s.target.owner;$('repo').value=s.target.repo;
     prefilled=true;
@@ -21,7 +23,7 @@ async function refresh(){
   $('count').textContent=s.count??'–';$('pending').textContent=s.pending;
   $('mode').textContent=s.paused?'Off':'On';$('pause').textContent=s.paused?'Resume':'Pause';
   $('retry').hidden=!s.pending;$('sync').disabled=$('retry').disabled=$('import').disabled=!!s.paused;
-  $('persistence').textContent=s.remember?'Token saved on this device.':'Session only. Reconnect after restarting Chrome.';
+  $('persistence').textContent=(s.target?.login?'GitHub App · @'+s.target.login:'Manual token')+' · '+(s.remember?'Saved on this device.':'Session only. Reconnect after restarting Chrome.');
   message(s.message);
   $('commit').hidden=!s.connected||!/^([a-f0-9]{40})$/.test(s.sha)||!s.message?.endsWith('· Uploaded');
   if(!$('commit').hidden)$('commit').href='https://github.com/'+s.target.repo+'/commit/'+s.sha;
@@ -58,3 +60,6 @@ $('import').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('import.ht
 for(const id of ['retry','sync'])$(id).onclick=()=>action(id);
 chrome.storage.onChanged.addListener(()=>{if(!busy)refresh()});
 refresh();
+
+$('appLogin').onclick=$('switch').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('connect.html')});
+$('cancel').onclick=()=>{editing=false;$('token').value='';refresh()};

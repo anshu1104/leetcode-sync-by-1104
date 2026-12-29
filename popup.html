@@ -8,6 +8,9 @@
   <section id="setup">
     <h2>Connect your accounts</h2>
     <p>Save your accepted solutions to your own GitHub repository. Existing problems are skipped.</p>
+    <button class="primary" id="appLogin">Connect with GitHub ↗</button>
+    <p class="note">Choose a repository on GitHub and approve a one-time code.</p>
+    <details id="manual"><summary>Use a fine-grained token instead</summary>
     <form id="form">
       <label for="owner">LeetCode username</label><input type="text" id="owner" placeholder="your-username" autocomplete="off" spellcheck="false" required>
       <label for="repo">GitHub repository</label><input type="text" id="repo" placeholder="owner/leetcode-solutions" autocomplete="off" spellcheck="false" required>
@@ -20,11 +23,13 @@
       <p class="note" id="storage">Session only. Reconnect when Chrome restarts.</p>
       <label class="remember"><input type="checkbox" id="consent" required> Enable future uploads of my code to this repository. If public, anyone can read it.</label>
       <button class="primary">Connect &amp; enable sync</button>
-    </form>
+    </form></details>
+    <button id="cancel" hidden>Back to dashboard</button>
   </section>
   <section id="dashboard" hidden>
     <div class="pair"><div><small>GITHUB REPOSITORY</small><a id="repoLink" target="_blank" rel="noopener"></a><p id="account"></p></div><span id="branch" class="branch"></span></div>
     <div class="stats"><div><strong id="count"></strong><p>Archived</p></div><div><strong id="pending"></strong><p>Pending</p></div><div><strong id="mode"></strong><p>Auto-sync</p></div></div>
+    <button id="switch">Switch to GitHub App ↗</button>
     <button id="sync" class="primary">Sync open submission</button>
     <button id="import">Import Past Solutions</button>
     <button id="retry" hidden>Retry pending uploads</button>

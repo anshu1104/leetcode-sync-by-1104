@@ -1,16 +1,22 @@
-leetcode sync by 1104  •  v2.1.0  •  free GitHub download
+leetcode sync by 1104  •  v3.0.0  •  free GitHub download
 
 1. GitHub Releases se ZIP download karo, extract karke folder ko safe jagah rakho.
 2. Chrome mein chrome://extensions kholo. Developer mode ON karo.
 3. Load unpacked se manifest.json wala folder select karo. Extension pin karo.
 4. GitHub mein apni solutions repo create karo aur Add README select karo.
    Existing compatible archive bhi use kar sakte ho.
-5. Extension mein LeetCode username aur repo owner/name enter karo.
-   Fine-grained token create karo, sirf apni repo aur Contents Read and write do.
-   Token sirf popup mein paste karo. Chat ya code mein mat bhejna.
-6. Consent checkbox check karo, Connect & enable sync dabao.
-7. LeetCode refresh karo. English desktop problem description kholo, solve aur submit karo.
-   Accepted submission panel aur code load hone do. Popup mein status check karo.
+5. Connect with GitHub kholo. Choose repositories on GitHub mein Only select
+   repositories choose karo. Sirf apni solutions repo par app install karo.
+6. Setup tab mein Sign in with GitHub dabao. Github.com permission allow karo.
+   Extension ka code sirf github.com/login/device mein enter karo aur app verify karo.
+   Code ya token kisi ke saath share mat karo.
+7. Wapas setup tab mein apni repo select karo, LeetCode username daalo aur
+   visibility check karke consent do. Connect & enable sync dabao.
+8. LeetCode refresh karo. English desktop problem description kholo aur submit karo.
+   Accepted panel aur code load hone do. Popup mein upload status dekho.
+
+Manual token ab bhi optional hai. Use a fine-grained token instead mein apna
+username, owner/repo aur sirf us repo ka Contents read/write token daalo.
 
 Already archived ka matlab duplicate skip ho gaya. New question ka code, difficulty,
 topic aur README ek commit mein add honge. Public repo mein code public hoga.
@@ -28,6 +34,8 @@ mein jayenge. Stop kar sakte ho; dobara Start karne par committed solutions
 skip honge. Progress aur activity log check karo: visible history incomplete
 ya layout change hone par kuch solutions import nahi ho sakte.
 
-Version updates: Releases se latest ZIP download karo, same folder mein extract
-karo, chrome://extensions pe Reload dabao. GitHub download free hai, Chrome Web
-Store account ki zarurat nahi. Official store auto-update available nahi hai.
+Update se pehle Pending zero hone do. Nayi ZIP ke files purane folder ke andar
+copy karo. Manifest ki location same rakho aur chrome://extensions mein Reload
+dabao. Extension uninstall mat karo. Session-only login aur pending queue Reload
+par clear ho jayenge. Saved token supported hai. Switch to GitHub App optional
+hai. GitHub pe archived solutions aur commits update se change nahi honge.

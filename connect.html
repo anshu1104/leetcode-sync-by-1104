@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect with GitHub · leetcode sync by 1104</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="connect.css"></head>
+<body>
+<header><img src="48.png" alt="" width="36" height="36"><h1>leetcode sync <span>by 1104</span></h1></header>
+<main>
+<h2 id="title">Connect with GitHub</h2>
+<p id="previous" hidden></p>
+<section id="start">
+<p>Install the GitHub App on your account. Choose <b>Only select repositories</b> and select your solutions repository. A new repository needs a first commit, such as a README.</p>
+<a class="action" href="https://github.com/apps/leetcode-sync-by-1104/installations/new" target="_blank" rel="noopener noreferrer">Choose repositories on GitHub ↗</a>
+<p>Once installed, return here. Chrome will ask for access to github.com so the extension can request and renew your sign-in.</p>
+<button class="primary" id="sign">Sign in with GitHub</button>
+</section>
+<section id="verify" hidden>
+<p>Enter this one-time code on GitHub and approve <b>leetcode sync by 1104</b>. Keep this tab open.</p>
+<output id="code"></output>
+<a class="action" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Enter code on GitHub ↗</a>
+<p>Use only the code shown here. Never share it with anyone.</p>
+<button id="cancel">Cancel sign-in</button>
+</section>
+<section id="choose" hidden>
+<p id="user"></p>
+<form id="destination">
+<label for="repo">GitHub repository</label>
+<select id="repo" required></select>
+<p id="visibility"></p>
+<a href="https://github.com/settings/installations" target="_blank" rel="noopener noreferrer">Manage installation ↗</a>
+<button type="button" id="reload">Refresh repositories</button>
+<label for="owner">LeetCode username</label>
+<input type="text" id="owner" autocomplete="off" spellcheck="false" required maxlength="80" placeholder="Your LeetCode profile name">
+<label class="remember"><input type="checkbox" id="remember"> Stay connected after restarting Chrome</label>
+<p class="note">Optional. Saves access and refresh tokens unencrypted in this Chrome profile. Otherwise, reconnect after a restart or extension reload.</p>
+<label class="remember"><input type="checkbox" id="consent" required> Enable future uploads of my accepted code to the selected repository.</label>
+<button class="primary" id="save" disabled>Connect &amp; enable sync</button>
+</form>
+<button id="restart">Use another account</button>
+</section>
+<section id="success" hidden><p id="result"></p><p>Open the extension popup for Import Past Solutions or submit a solution on LeetCode. You can close this tab.</p></section>
+<p role="status" id="status" hidden></p>
+</main>
+<script type="module" src="connect.js"></script>
+</body></html>

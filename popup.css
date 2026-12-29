@@ -45,3 +45,5 @@ input[type=text]{width:100%;border-radius:9px;padding:10px;border:1px solid #425
 .actions button{font-size:12px;padding:9px 3px}
 header{padding:13px 20px}
 main{padding-top:13px}
+
+summary{cursor:pointer;color:#76e6c2;font-weight:600;padding:9px 0}details{border-top:1px solid #33464d;margin-top:14px}

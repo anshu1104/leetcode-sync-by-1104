@@ -1,3 +1,4 @@
+import {validGrant,renew,choices} from './auth.mjs';
 import {capture} from './archive.mjs';
 import {github,normalizeRepo} from './github.mjs';
 const {session,local}=chrome.storage;
@@ -9,17 +10,23 @@ const status=async(message,badge='',color='#2b856a',extra={})=>{
   await chrome.action.setBadgeBackgroundColor({color});
   await chrome.action.setBadgeText({text:badge});
 };
-async function config(){
+async function config(refresh=false){
   await ready;
   const a=await local.get(['token','target','paused','message','at','count','sha']);
   const b=await session.get(['token','queue']);
   // An upgraded personal build must explicitly reconnect before any upload.
-  const token=a.target?(b.token||a.token):null;
+  let saved=a.target?(b.token||a.token):null;
+  if(refresh&&validGrant(saved)&&!a.paused){
+    const fresh=await renew(saved);
+    if(fresh!==saved)await (b.token?session:local).set({token:fresh});
+    saved=fresh;
+  }
+  const token=typeof saved==='string'?saved:validGrant(saved)?saved.access:null;
   return {...a,remember:!!a.token&&!!a.target,token,queue:b.queue||[]};
 }
 async function schedule(){await chrome.alarms.create(retry,{delayInMinutes:2})}
 async function drain(){
-  const {target,queue,token,paused}=await config();
+  const {target,queue,token,paused}=await config(true);
   if(!target||!token||paused||!queue.length)return;
   await schedule();
   while(queue.length){
@@ -54,6 +61,25 @@ async function enqueue(raw){
   }
   await drain();
 }
+async function connect(msg,grant,login){
+      if(!validUser(msg.owner))throw Error('Enter your exact LeetCode profile username.');
+      const owner=msg.owner.toLowerCase(),repo=normalizeRepo(msg.repo);
+      const connection=await github(grant?.access||msg.token,repo).connect();
+      const {count,...target}=connection;
+      target.owner=owner;
+      if(grant){
+        if(target.private!==msg.private)throw Error('Repository visibility changed. Refresh the list and confirm again.');
+        target.login=login;
+      }
+      const old=await config();
+      if(old.queue.length && (!old.target||old.target.repo!==target.repo||old.target.branch!==target.branch||old.target.owner!==owner||old.target.private!==target.private))
+        throw Error('Disconnect to clear pending uploads before changing accounts or repositories.');
+      await session.remove('token');await local.remove('token');
+      await (msg.remember?local:session).set({token:grant||msg.token});
+      await local.set({target});
+      await status('Connected. Ready for your next Accepted result.','','#21816c',{count,paused:false,sha:''});
+      return drain();
+}
 async function handle(msg,sender){
   await ready;
   if(sender.id!==chrome.runtime.id)return;
@@ -67,7 +93,7 @@ async function handle(msg,sender){
   }
   if(sender.url===chrome.runtime.getURL('import.html')){
     if(!['import-state','import-batch'].includes(msg.type))throw Error('Invalid import request.');
-    const {target,token,paused}=await config();
+    const {target,token,paused}=await config(true);
     if(!target||!token||paused)throw Error('Connect GitHub and enable sync before importing.');
     if(!msg.target||['repo','branch','private','owner'].some(k=>msg.target[k]!==target[k]))
       throw Error('Connection changed. Restart the import.');
@@ -83,23 +109,18 @@ async function handle(msg,sender){
     await status('Past import: '+result.count+' archived','✓','#267950',{count:result.count,sha:result.sha||''});
     return result;
   }
+  if(sender.url===chrome.runtime.getURL('connect.html')){
+    if(msg.type!=='app-connect'||msg.consent!==true||!validGrant(msg.grant))throw Error('Invalid connection request.');
+    const {login,repos}=await choices(msg.grant.access);
+    if(login!==msg.login||!repos.some(r=>r.repo===msg.repo&&r.id===msg.repoID&&r.private===msg.private))
+      throw Error('Account or repository changed. Refresh the list and confirm again.');
+    return connect(msg,msg.grant,login);
+  }
   if(sender.url!==chrome.runtime.getURL('popup.html'))return;
   switch(msg.type){
     case 'connect':{
       if(!/^github_pat_[a-zA-Z0-9_]{30,}$/.test(msg.token))throw Error('Use a fine-grained GitHub token.');
-      if(!validUser(msg.owner))throw Error('Enter your exact LeetCode profile username.');
-      const owner=msg.owner.toLowerCase(),repo=normalizeRepo(msg.repo);
-      const connection=await github(msg.token,repo).connect();
-      const {count,...target}=connection;
-      target.owner=owner;
-      const old=await config();
-      if(old.queue.length && (!old.target||old.target.repo!==target.repo||old.target.branch!==target.branch||old.target.owner!==owner||old.target.private!==target.private))
-        throw Error('Disconnect to clear pending uploads before changing accounts or repositories.');
-      await session.remove('token');await local.remove('token');
-      await (msg.remember?local:session).set({token:msg.token});
-      await local.set({target});
-      await status('Connected. Ready for your next Accepted result.','','#21816c',{count,paused:false,sha:''});
-      return drain();
+      return connect(msg);
     }
     case 'pause':
       await local.set({paused:!!msg.paused});
@@ -128,7 +149,7 @@ function serial(task){
   return tail;
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
-  if(msg.type==='state' && sender.id===chrome.runtime.id && [chrome.runtime.getURL('popup.html'),chrome.runtime.getURL('import.html')].includes(sender.url)){
+  if(msg.type==='state' && sender.id===chrome.runtime.id && [chrome.runtime.getURL('popup.html'),chrome.runtime.getURL('import.html'),chrome.runtime.getURL('connect.html')].includes(sender.url)){
     config().then(({token,queue,...safe})=>reply({...safe,connected:!!token,pending:queue.length})).catch(()=>reply({connected:false,message:'Reload the extension.'}));
   }else serial(()=>handle(msg,sender)).then(reply);
   return true;

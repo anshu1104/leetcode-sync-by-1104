@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "leetcode sync by 1104",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "minimum_chrome_version": "120",
   "description": "Archive new and past accepted LeetCode solutions in your GitHub repository, organized by topic and difficulty.",
   "icons": {
@@ -38,6 +38,9 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://api.github.com; base-uri 'none'"
-  }
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://api.github.com https://github.com; base-uri 'none'"
+  },
+  "optional_host_permissions": [
+    "https://github.com/*"
+  ]
 }
