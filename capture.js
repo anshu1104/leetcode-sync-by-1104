@@ -21,12 +21,13 @@
         const pass=block.innerText.trim().match(/^Accepted\s+(\d+)\s*\/\s*(\d+)\s+testcases? passed\b/i);
         if (pass && pass[1]===pass[2] && +pass[1]>0) {
           const author=block.querySelector('a[href^="/u/"]');
-          if (!author || !/^\/u\/Anshu1104\/?$/i.test(author.pathname)) break;
+          const owner=author?.pathname.match(/^\/u\/([a-zA-Z0-9_-]{1,80})\/?$/)?.[1];
+          if (!owner) break;
           const lines=[...e.children];
           if (!lines.length || !lines.every((l,i)=>l.querySelector('.linenumber')?.textContent.trim()===String(i+1))) break;
           const code=lines.map(l=>[...l.childNodes].filter(n=>!n.classList?.contains('linenumber')).map(n=>n.textContent).join('')).join('');
           const lang=[...e.classList].find(c=>c.startsWith('language-'))?.slice(9);
-          if (code.trim() && lang) return {lang,code};
+          if (code.trim() && lang) return {lang,code,author:owner};
         }
         block=block.parentElement;
       }
@@ -49,11 +50,11 @@
   },true);
   function read(manual) {
     const r=route();
-    if (!r || (!r[2] && (manual || !armed))) return;
+    if (!r || !r[2] || (!manual && (!armed || r[1]!==armed.slug || r[2]===armed.previous))) return;
     const meta=metadata(r[1]);
     const found=result();
     if(!found || !meta || (!manual && found.code===armed?.old && r[2]===armed.previous)) return;
-    return {...meta,...found};
+    return {...meta,...found,submission:r[2]};
   }
   chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
     if(sender.id===chrome.runtime.id && msg.type==='inspect') respond(read(true)||null);
@@ -73,7 +74,7 @@
     await new Promise(resolve=>setTimeout(resolve,600));
     if(state!==armed) return;
     const stable=read(false);
-    if(!stable || stable.slug!==state.slug || stable.code!==item.code){pending=false;return}
+    if(!stable || stable.slug!==state.slug || stable.code!==item.code || stable.submission!==item.submission || stable.author!==item.author){pending=false;return}
     armed=null;
     pending=false;
     await chrome.runtime.sendMessage({type:'accepted',item:stable}).catch(()=>{});

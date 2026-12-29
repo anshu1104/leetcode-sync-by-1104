@@ -1,51 +1,67 @@
 # leetcode sync by 1104
 
-A Chrome extension that saves new accepted LeetCode solutions to [my solution archive](https://github.com/anshu1104/leetcode). It groups problems by topic, records their difficulty, and updates the README in the same Git commit.
+A free Chrome extension by Anshu Kumar for archiving accepted LeetCode solutions in your own GitHub repository.
 
-**Personal build** · Manifest V3 · JavaScript · GitHub REST API
+[Download the latest release](https://github.com/anshu1104/leetcode-sync-by-1104/releases/latest) · [Privacy policy](PRIVACY.md) · [Report an issue](https://github.com/anshu1104/leetcode-sync-by-1104/issues)
 
-This build checks for submissions by **Anshu1104** and writes to **anshu1104/leetcode** on `main`. This repository contains the extension source. The linked archive contains the solutions.
+## Features
 
-## How it works
+- Sync accepted submissions from your configured LeetCode username.
+- Connect your own GitHub repository without a separate server.
+- Organize solutions by topic, problem number, title, difficulty and language.
+- Update the README index and source files together in a single Git commit.
+- Preserve existing archive entries and skip duplicates by problem number or slug.
+- Pause, resume, manually sync and retry failed uploads.
 
-1. On a LeetCode problem page, the extension records the problem number, title, difficulty and available topic tags when I submit.
-2. It checks the result panel for Accepted, matching test counts and the expected author. It reads the submitted code and strips the displayed line numbers.
-3. The service worker reads the current archive index and Git tree. It skips existing problem numbers and slugs.
-4. For a new problem it creates a source file, a metadata file and an updated README in one commit. The branch update never force-pushes. If the branch moves, the worker rechecks the latest index.
+## Free installation
 
-For example, [78. Subsets](https://leetcode.com/problems/subsets/) belongs in `solutions/Backtracking/0078-subsets/` with `Solution.java` and `problem.json`.
+1. Download the extension ZIP from **Releases** and extract it to a permanent folder.
+2. Open `chrome://extensions` in desktop Chrome (120 or later).
+3. Turn on **Developer mode**, select **Load unpacked**, and select the extracted folder containing `manifest.json`.
+4. Pin the extension and refresh any open LeetCode tabs.
 
-## Install locally
+For updates, extract the newer release into the same folder and use Reload on the Extensions page. Keep the folder on your computer. GitHub distribution has no store fee and does not provide automatic Chrome Web Store updates.
 
-1. Download this repository via **Code → Download ZIP**. Extract it and keep the folder in a permanent location.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
-3. Open the extension. Create a fine-grained GitHub personal access token with access to **only the solution archive**, granting **Contents → Read and write**. Keep the expiration short. Paste the token directly into the extension and select **Connect & enable sync**.
-4. Refresh LeetCode. On the English desktop layout, open the problem description, submit and wait for the accepted result and source to load. Open the extension to check the status or follow the commit link.
+## Connect and use
 
-For a check without a new commit, visit an archived problem’s description, open one of your accepted submissions in the same tab and click **Sync open submission**. The popup should show **Already archived**.
+1. Create or select a dedicated GitHub repository for your solutions. For a new repository, enable **Add README** so it has a first commit. The extension uses its default branch.
+2. Open the extension, enter your exact LeetCode profile username and your destination repository as `owner/name`.
+3. Create a [fine-grained GitHub personal access token](https://github.com/settings/personal-access-tokens/new). Select only the destination repository and grant **Contents: Read and write**. Choose an expiry. Keep the token private.
+4. Paste the token into the popup, read the upload consent, and connect. The initial check is read-only. A first new accepted submission verifies write access.
+5. Open a problem's English desktop **Description**, solve it, click Submit or press Cmd/Ctrl+Enter, and wait for the accepted submission panel and its source to load. The popup displays upload status and a commit link.
 
-## Controls and privacy
+A sample path is:
 
-- **Pause** before submitting anything that must stay private, including restricted contest solutions. Code and comments pushed to the linked archive are public.
-- **Retry pending uploads** retries the current session’s queue. Closing Chrome clears pending submissions.
-- **Disconnect** clears the local connection and queue. Revoke the token separately in [GitHub settings](https://github.com/settings/personal-access-tokens).
-- The default token store lasts for the browser session. The optional **Stay connected** setting stores the token unencrypted in the Chrome profile. Keep it off on shared devices.
-- The extension reads rendered problem and result pages. It does not request cookie access, collect analytics or use a separate backend.
+```text
+solutions/
+  Backtracking/
+    0078-subsets/
+      Solution.java
+      problem.json
+```
 
-## Source guide
+The index format is compatible with the original [archive.py](https://github.com/anshu1104/leetcode/blob/main/archive.py). A fresh repository's existing README text is preserved and a managed index is appended on the first new upload. Repositories with a conflicting solutions directory, inconsistent index or uninitialized default branch are rejected with guidance. Public and private repositories are supported when your token has access; organization rules or protected branches can block uploads.
 
-| File | Responsibility |
+Already archived problems are skipped even if submitted again. Topic placement uses available LeetCode tags, with a language or Uncategorized fallback. To test without writing a duplicate, open an archived problem's description, then your accepted submission in the same tab and choose **Sync open submission**.
+
+## Privacy and limitations
+
+See [PRIVACY.md](PRIVACY.md). There are no embedded credentials, analytics services or paid backends. The selected repository's visibility determines who can see your source and comments. Pause syncing before submitting material you must keep private, including restricted contests. For private use, select a private repository.
+
+Tokens and pending source are held locally. Tokens are session-only by default; **Stay connected** optionally saves the token unencrypted in your Chrome profile. Disconnect clears the local connection and pending queue, and you can revoke a token separately on GitHub. Closing Chrome clears pending uploads even with an optionally saved token.
+
+This extension depends on the English desktop LeetCode layout and numeric submission detail routes. If the layout changes or a full navigation loses the cached description, open Description, then your Accepted submission, then click **Sync open submission**. It does not bulk scan historical submissions, capture contest-only routes or automatically sync work done on other devices. Review the popup status. GitHub Releases require manual updates.
+
+## Source and tests
+
+| File | Purpose |
 | --- | --- |
-| [capture.js](capture.js) | Detect submission and extract the accepted result |
-| [archive.mjs](archive.mjs) | Validate metadata, assign a topic and rebuild the index |
-| [github.mjs](github.mjs) | Read the archive and commit a group of changes |
-| [worker.js](worker.js) | Manage the connection, queue, retries and toolbar status |
-| [popup.html](popup.html) | Show setup and sync controls |
+| capture.js | Read the visible accepted submission and its author |
+| archive.mjs | Validate, classify and plan archive changes |
+| github.mjs | Read and commit to the selected repository |
+| worker.js | Manage connections, queue and retries |
+| popup.* | Account setup and status dashboard |
 
-The index format follows [archive.py](https://github.com/anshu1104/leetcode/blob/main/archive.py). The extension stops if the generated index format changes. Untagged problems may be placed in `Uncategorized`. LeetCode layout changes, reloads and submissions from other devices may require manual sync.
+Run `node tests/sync.mjs` with Node.js 22.16 or later. Tests use fixtures and mocked browser and GitHub APIs; they do not require a token or create real commits. See [START-HERE.txt](START-HERE.txt) for an installation guide in Hinglish.
 
-See [START-HERE.txt](START-HERE.txt) for instructions in Hinglish. This is an independent project.
-
-## Run the offline tests
-
-With Node.js 22.16 or newer, run `node tests/sync.mjs` from the repository root. The test uses synthetic data, mocked browser events and a simulated GitHub API. It checks duplicate detection, branch conflicts, metadata, failure handling and account filtering without a real token or a live push.
+Independent project. No affiliation with LeetCode, GitHub or Google.

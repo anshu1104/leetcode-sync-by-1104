@@ -34,3 +34,14 @@ button:disabled{opacity:.55;cursor:wait}
 #status a:not([hidden]){display:block}
 footer{text-align:center;padding:6px 10px 16px}
 [hidden]{display:none!important}
+input[type=text]{width:100%;border-radius:9px;padding:10px;border:1px solid #42555d;background:#18242a;color:#f1f8f6;font:inherit;margin:5px 0 9px}
+#setup h2{margin-top:0}
+#setup .remember{align-items:flex-start}
+#setup .remember input{margin-top:3px;flex-shrink:0}
+.pair{align-items:flex-start}
+.pair>div{min-width:0}
+.pair a,.branch{overflow-wrap:anywhere}
+.branch{max-width:105px;text-align:center}
+.actions button{font-size:12px;padding:9px 3px}
+header{padding:13px 20px}
+main{padding-top:13px}

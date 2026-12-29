@@ -5,28 +5,33 @@
 <link rel="stylesheet" href="popup.css">
 <header><img src="48.png" alt="" width="36" height="36"><h1>leetcode sync <span>by 1104</span></h1></header>
 <main>
-  <div class="pair"><div><small>GITHUB REPOSITORY</small><a href="https://github.com/anshu1104/leetcode" target="_blank" rel="noopener">anshu1104/leetcode ↗</a></div><span class="branch">⑂ main</span></div>
   <section id="setup">
-    <h2>Connect GitHub</h2>
-    <p>Publish new accepted solutions from <b>Anshu1104</b> to your public repository. Existing problems are skipped.</p>
-    <ol><li><a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=leetcode%20sync%20by%201104&amp;target_name=anshu1104&amp;contents=write">Create a fine-grained token ↗</a></li><li>Select only <b>anshu1104/leetcode</b>.</li><li>Give <b>Contents</b> read and write access.</li></ol>
+    <h2>Connect your accounts</h2>
+    <p>Save your accepted solutions to your own GitHub repository. Existing problems are skipped.</p>
     <form id="form">
+      <label for="owner">LeetCode username</label><input type="text" id="owner" placeholder="your-username" autocomplete="off" spellcheck="false" required>
+      <label for="repo">GitHub repository</label><input type="text" id="repo" placeholder="owner/leetcode-solutions" autocomplete="off" spellcheck="false" required>
+      <p class="note">Use a dedicated repository that has at least one commit (select Add README when creating it).</p>
+      <a id="tokenlink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a>
+      <p class="note">Select only your destination repository with Contents read and write access.</p>
       <label for="token">GitHub token</label>
       <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" required>
       <label class="remember"><input type="checkbox" id="remember"> Stay connected after Chrome restarts</label>
       <p class="note" id="storage">Session only. Reconnect when Chrome restarts.</p>
+      <label class="remember"><input type="checkbox" id="consent" required> Enable future uploads of my code to this repository. If public, anyone can read it.</label>
       <button class="primary">Connect &amp; enable sync</button>
     </form>
   </section>
   <section id="dashboard" hidden>
+    <div class="pair"><div><small>GITHUB REPOSITORY</small><a id="repoLink" target="_blank" rel="noopener"></a><p id="account"></p></div><span id="branch" class="branch"></span></div>
     <div class="stats"><div><strong id="count"></strong><p>Archived</p></div><div><strong id="pending"></strong><p>Pending</p></div><div><strong id="mode"></strong><p>Auto-sync</p></div></div>
     <button id="sync" class="primary">Sync open submission</button>
     <button id="retry" hidden>Retry pending uploads</button>
-    <div class="actions"><button id="pause">Pause</button><button id="disconnect">Disconnect</button></div>
+    <div class="actions"><button id="pause">Pause</button><button id="reconnect">Reconnect</button><button id="disconnect">Disconnect</button></div>
     <p class="note" id="persistence"></p>
   </section>
   <div role="status" id="status" hidden><span id="message"></span><a id="commit" target="_blank" rel="noopener" hidden>View commit ↗</a></div>
 </main>
-<footer>Only Accepted results · Duplicate protection on</footer>
+<footer>Only Accepted results · <a href="https://github.com/anshu1104/leetcode-sync-by-1104/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="https://github.com/anshu1104/leetcode-sync-by-1104/releases" target="_blank" rel="noopener noreferrer">Updates</a></footer>
 <script src="popup.js"></script>
 </html>

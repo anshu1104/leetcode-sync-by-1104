@@ -1,87 +1,105 @@
-import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import vm from 'node:vm';
-import {capture,plan,readIndex,index} from '../archive.mjs';
-import {github} from '../github.mjs';
-const file=p=>fs.readFileSync(p,'utf8');
-const fixture = Array.from({length:330}, (_,i)=>({
-  id:i+1,title:'Example '+(i+1),topic:'Array',slug:'example-'+(i+1),
-  difficulty:i<159?'Easy':i<301?'Medium':'Hard',extension:'java'
-}));
-const readme='<!-- index:start -->\n'+index(fixture)+'\n<!-- index:end -->';
-const {rows}=readIndex(readme);
-assert.equal(rows.length,330);
-const raw={id:99999,slug:'example-for-local-check',title:'Example for Local Check',difficulty:'Medium',tags:['Array','Backtracking'],lang:'java',code:'class Solution {\n    // ✓\n}\n'};
+import {capture,index,prepare,plan,readIndex} from '../archive.mjs';
+import {github,normalizeRepo} from '../github.mjs';
+const start='<!-- index:start -->',end='<!-- index:end -->';
+const rows=Array.from({length:330},(_,i)=>({id:i+1,title:'Example '+(i+1),topic:'Array',slug:'example-'+(i+1),difficulty:i<159?'Easy':i<301?'Medium':'Hard',extension:'java'}));
+const readme='# Existing archive\n\n'+start+'\n'+index(rows)+'\n'+end+'\n\nKeep this.';
+const source=r=>'solutions/'+r.topic+'/'+String(r.id).padStart(4,'0')+'-'+r.slug;
+const paths=rows.flatMap(r=>[source(r)+'/Solution.java',source(r)+'/problem.json']);
+const raw={id:99999,title:'Example for Local Check',slug:'local-check',difficulty:'Medium',tags:['Array','Backtracking'],lang:'java',code:'class Solution {\n    // ✓\n}\n',author:'IndependentUser',submission:'1111'};
 const item=capture(raw);
-for(const r of rows)assert.equal(plan(readme,[],{...r,code:'unchanged'}).files.length,0);
-console.log('Skipped all 330 existing IDs.');
-const change=plan(readme,[],{...item,attempts:1});
-assert.equal(change.files.length,3);
-assert.equal(change.files[0].path,'solutions/Backtracking/99999-example-for-local-check/Solution.java');
-assert.equal(change.files[0].content,raw.code);
-assert.equal(JSON.parse(change.files[1].content).attempts,undefined);
-assert.equal(readIndex(change.files[2].content).rows.length,331);
-assert(change.files[2].content.includes('159 Easy · 143 Medium · 29 Hard'));
-assert.throws(()=>plan(readme,['solutions/Array/99999-else'],item));
-assert.throws(()=>plan(readme.replace('330 problems','329 problems'),[],item));
-assert.throws(()=>capture({...raw,slug:'../../malicious'}));
-assert.throws(()=>capture({...raw,code:'github_pat_'+'x'.repeat(55)}));
+assert.equal(prepare(readme,paths),readme);
+assert.equal(readIndex(readme).rows.length,330);
+for(const row of rows) assert(plan(readme,paths,{...row,code:'unchanged'}).duplicate);
+const ch=plan(readme,paths,{...item,attempts:1,destination:'someone/repo',owner:'independentuser'});
+assert.equal(ch.files.length,3);
+assert.equal(ch.files[0].path,'solutions/Backtracking/99999-local-check/Solution.java');
+assert.equal(ch.files[0].content,raw.code);
+assert.deepEqual(Object.keys(JSON.parse(ch.files[1].content)),['id','title','topic','slug','difficulty','extension']);
+assert(ch.files[2].content.includes('159 Easy · 143 Medium · 29 Hard'));
+assert(ch.files[2].content.endsWith('Keep this.'));
+assert.equal(readIndex(ch.files[2].content).rows.length,331);
+assert.throws(()=>prepare(readme,paths.slice(1)));
+assert.throws(()=>prepare(readme,paths.concat('solutions/Array/1234-unindexed/problem.json')));
+assert.throws(()=>prepare('hello',['solutions/old.txt']));
+assert.throws(()=>prepare('hello '+start,[]));
+assert.throws(()=>plan(readme,paths.concat('solutions/Array/99999-other'),item));
+assert.equal(readIndex(prepare('My README\n',[])).rows.length,0);
+assert.equal(readIndex(plan(prepare('My README\n',[]),[],item).files[2].content).rows.length,1);
+assert(prepare('My README\n',[]).startsWith('My README'));
+assert.throws(()=>capture({...raw,code:'github_pat_'+'x'.repeat(40)}));
+assert.equal(normalizeRepo('https://github.com/Example/my-repo.git'),'example/my-repo');
+assert.throws(()=>normalizeRepo('https://evil.example/example/repo'));
 for(const [lang,ext] of [['javascript','js'],['bash','sh'],['sql','sql'],['python3','py']])assert.equal(capture({...raw,lang}).extension,ext);
-console.log('Metadata, source, counts, invalid inputs, collision safety OK.');
-let current=readme,head=1,conflict=true,changes,writes=0;
-const mock=async(url,opt)=>{
-  const path=url.split('anshu1104/leetcode')[1];
-  assert(url.startsWith('https://api.github.com/repos/anshu1104/leetcode'));
-  assert.equal(opt.redirect,'error');
-  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status});
-  if(!path)return reply({full_name:'anshu1104/leetcode',permissions:{push:true}});
-  if(path==='/commits/main')return reply({sha:'head'+head,commit:{tree:{sha:'base'+head}}});
-  if(path.startsWith('/contents/'))return reply({encoding:'base64',content:Buffer.from(current).toString('base64')});
-  if(path.includes('?recursive=1'))return reply({tree:[]});
-  writes++;
-  const payload=JSON.parse(opt.body);
-  if(path==='/git/trees'){
-    assert.equal(payload.base_tree,'base'+head);changes=payload.tree;
-    return reply({sha:'newtree'});
+console.log('PASS: 330 duplicates, existing README, new archive, file collisions, source formatting, language mapping.');
+const db=new Map();
+const newState=(text,files,branch='main',priv=false)=>({text,files:[...files],branch,private:priv,head:1,writes:0,conflict:false,empty:false});
+db.set('example/existing',newState(readme,paths,'trunk',true));
+db.set('another-user/new-repo',newState('Personal README',[],'main',false));
+db.set('empty/repo',{...newState('',[]),empty:true});
+const mock=async(url,opts)=>{
+  assert(url.startsWith('https://api.github.com/repos/'));
+  assert.equal(opts.redirect,'error');
+  const [,repo,p='']=url.match(/repos\/([^/]+\/[^/]+)(.*)$/);
+  const s=db.get(repo);
+  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status});
+  if(!s||opts.headers.Authorization==='Bearer expired')return reply({},401);
+  if(!p)return reply({full_name:repo,permissions:{push:true},default_branch:s.branch,private:s.private});
+  if(p==='/commits/'+s.branch)return s.empty?reply({},409):reply({sha:'head'+s.head,commit:{tree:{sha:'tree'+s.head}}});
+  if(p.startsWith('/git/trees/')&&p.endsWith('?recursive=1'))return reply({tree:[...s.files.map(path=>({path,type:'blob',mode:'100644'})),{path:'README.md',type:'blob',mode:'100644'}]});
+  if(p.startsWith('/contents/README.md'))return reply({encoding:'base64',content:Buffer.from(s.text).toString('base64')});
+  s.writes++;
+  const body=JSON.parse(opts.body);
+  if(p==='/git/trees'){assert.equal(body.base_tree,'tree'+s.head);s.change=body.tree;return reply({sha:'newtree'})}
+  if(p==='/git/commits'){assert.deepEqual(body.parents,['head'+s.head]);return reply({sha:'newhead'})}
+  if(p==='/git/refs/heads/'+s.branch){
+    assert.equal(body.force,false);
+    if(s.conflict){s.conflict=false;s.head++;s.text='Concurrent edit\n'+s.text;return reply({},409)}
+    for(const f of s.change){if(f.path==='README.md')s.text=f.content;else s.files.push(f.path)}
+    s.head++;return reply({object:{sha:body.sha}});
   }
-  if(path==='/git/commits'){assert.deepEqual(payload.parents,['head'+head]);return reply({sha:'newhead'})}
-  if(path==='/git/refs/heads/main'){
-    assert.equal(payload.force,false);
-    if(conflict){head++;conflict=false;current='Concurrent change\n'+current;return reply({},409)}
-    current=changes[2].content;return reply({object:{sha:'newhead'}});
-  }
-  throw Error(path);
+  throw Error(url);
 };
-const git=github('test',mock);
-assert.equal(await git.connect(),330);
-assert.equal(writes,0);
-assert.equal((await git.push(item)).count,331);
-assert(current.startsWith('Concurrent change'));
-assert.equal(writes,6);
-assert((await git.push(item)).duplicate);
-assert.equal(writes,6);
-await assert.rejects(github('test',async()=>new Response('',{status:401})).connect(),/expired/);
-console.log('Mock GitHub read-only connect, atomic write, branch race, repeat upload, invalid credentials OK.');
-const code=file(new URL('../capture.js',import.meta.url));
-async function scenario(verdict,profile,click=true) {
- const handlers={},sent=[];
- let tick,inspect;
+const g=github('token','example/existing',mock);
+assert.deepEqual(await g.connect(),{repo:'example/existing',branch:'trunk',private:true,count:330});
+const one=db.get('example/existing');one.conflict=true;
+assert.equal((await g.push(item,'trunk',true)).count,331);
+assert.equal(one.writes,6);
+assert(one.text.startsWith('Concurrent edit'));
+assert((await g.push(item,'trunk',true)).duplicate);
+assert.equal(one.writes,6);
+await assert.rejects(g.push(item,'trunk',false),/visibility changed/);
+const another=github('token','another-user/new-repo',mock);
+assert.equal((await another.connect()).count,0);
+assert.equal((await another.push(item,'main',false)).count,1);
+assert(db.get('another-user/new-repo').text.startsWith('Personal README'));
+await assert.rejects(github('token','empty/repo',mock).connect(),/Initialize/);
+await assert.rejects(github('expired','example/existing',mock).connect(),/expired/);
+console.log('PASS: two repositories, alternate default branch, visibility change, empty-repo guidance, branch conflict and no forced update.');
+const sourceJs=fs.readFileSync(new URL('../capture.js',import.meta.url),'utf8');
+async function scenario(verdict,author,click=true){
+ const handlers={},sent=[];let tick;
  const location={pathname:'/problems/'+raw.slug+'/'};
- const panel={tagName:'DIV',innerText:verdict+'\n20 / 20 testcases passed\nAnshu',querySelector:()=>({pathname:'/u/'+profile+'/'})};
+ const panel={tagName:'DIV',innerText:verdict+'\n20 / 20 testcases passed\nUser',querySelector:()=>({pathname:'/u/'+author+'/'})};
  const el={parentElement:panel,getClientRects:()=>[1],children:raw.code.match(/[^\n]+\n/g).map((s,i)=>({querySelector:()=>({textContent:String(i+1)}),childNodes:[{classList:{contains:n=>n==='linenumber'},textContent:String(i+1)},{textContent:s}]})),classList:['language-java']};
  const document={links:[{pathname:location.pathname,textContent:raw.id+'. '+raw.title}],querySelector:()=>({textContent:'Medium'}),querySelectorAll:s=>s.startsWith('a[')?raw.tags.map(textContent=>({textContent})):location.pathname.includes('submissions')?[el]:[],addEventListener:(k,f)=>handlers[k]=f};
- vm.runInNewContext(code,{location,document,chrome:{runtime:{id:'test',onMessage:{addListener:f=>inspect=f},sendMessage:async m=>sent.push(m)}},setInterval:f=>tick=f,setTimeout:f=>f()});
+ vm.runInNewContext(sourceJs,{location,document,chrome:{runtime:{id:'test',onMessage:{addListener:()=>{}},sendMessage:async m=>sent.push(m)}},setInterval:f=>tick=f,setTimeout:f=>f()});
  await tick();
  if(click)handlers.click({isTrusted:true,target:{closest:()=>true}});
  location.pathname+='submissions/1111/';
  await tick();await tick();
  return sent;
 }
-const sent=await scenario('Accepted','Anshu1104');
-assert.equal(sent.length,1);assert.equal(sent[0].item.code,raw.code);
-for(const opts of [['Accepted','AnotherPerson'],['Wrong Answer','Anshu1104'],['Accepted','Anshu1104',false]])assert.equal((await scenario(...opts)).length,0);
-console.log('Simulated submission display: correct author accepted once, other user, old page and failures ignored.');
-const area=()=>{let state={};return {setAccessLevel:async()=>{},get:async()=>structuredClone(state),set:async o=>Object.assign(state,structuredClone(o)),remove:async k=>delete state[k],clear:async()=>{state={}}}};
+for(const author of ['Anshu1104','IndependentUser','another-user']){
+ const sent=await scenario('Accepted',author);
+ assert.equal(sent.length,1);assert.equal(sent[0].item.author,author);assert.equal(sent[0].item.code,raw.code);
+}
+assert.equal((await scenario('Wrong Answer','IndependentUser')).length,0);
+assert.equal((await scenario('Accepted','IndependentUser',false)).length,0);
+console.log('PASS: universal submission author capture, failed verdict and unattended page ignored.');
+const area=()=>{let state={};return {setAccessLevel:async()=>{},get:async keys=>Object.fromEntries(keys.filter(k=>k in state).map(k=>[k,structuredClone(state[k])])),set:async o=>Object.assign(state,structuredClone(o)),remove:async k=>delete state[k],clear:async()=>{state={}}}};
 const noop=()=>{},event={addListener:noop};
 let onMessage;
 const popup={id:'test',url:'chrome-extension://test/popup.html'},content={id:'test',url:'https://leetcode.com/problems/'+raw.slug+'/submissions/1111/',frameId:0};
@@ -89,15 +107,18 @@ globalThis.chrome={storage:{session:area(),local:area()},alarms:{onAlarm:event,c
 globalThis.fetch=mock;
 await import('../worker.js');
 const send=(type,options={},sender=popup)=>new Promise(resolve=>onMessage({type,...options},sender,resolve));
-current=readme;
-assert((await send('connect',{token:'github_pat_'+'a'.repeat(42)})).ok);
+const testToken='github_pat_'+'x'.repeat(40);
+db.set('third-user/archive',newState('Fresh',[]));
+assert((await send('connect',{token:testToken,owner:'IndependentUser',repo:'third-user/archive'})).ok);
 assert(!('token' in await send('state')));
-assert.equal((await send('state')).count,330);
+assert.equal((await send('state')).count,0);
+await send('accepted',{item:{...raw,author:'OtherUser'}},content);
+assert.equal(db.get('third-user/archive').writes,0);
 await send('pause',{paused:true});await send('accepted',{item:raw},content);
-assert.equal(writes,6);
+assert.equal(db.get('third-user/archive').writes,0);
 await send('pause',{paused:false});
 await Promise.all([send('accepted',{item:raw},content),send('accepted',{item:raw},content)]);
-assert.equal(writes,9);
-assert.equal((await send('state')).count,331);
+assert.equal(db.get('third-user/archive').writes,3);
+assert.equal((await send('state')).count,1);
 await send('disconnect');assert.equal((await send('state')).connected,false);
-console.log('Worker connection, session privacy, pause, concurrent duplicate protection and disconnect OK.');
+console.log('PASS: session privacy, account isolation, pause, concurrency, disconnect.');

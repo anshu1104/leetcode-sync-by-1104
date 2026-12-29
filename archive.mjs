@@ -8,7 +8,9 @@ const languages = new Map(Object.entries({
   oraclesql:'sql',bash:'sh',shell:'sh', 'c++':'cpp','c#':'cs',pandas:'py'
 }));
 export function capture({id,title,slug,difficulty,tags,lang,code}) {
+  lang=String(lang).toLowerCase();
   const extension = languages.get(lang) || lang;
+  tags=Array.isArray(tags)?tags.filter(t=>typeof t==='string'&&t.trim()):[];
   const chosen = priority.find(t=>tags.includes(t)) || tags[0] ||
     ({sql:'Database',sh:'Shell',js:'JavaScript'})[extension] || 'Uncategorized';
   const topic = chosen.replace('Heap (Priority Queue)','Heap').replace(/[^a-zA-Z0-9]+/g,'-');
@@ -42,7 +44,7 @@ export function readIndex(readme) {
   const [before,body,extra]=readme.split(start);
   const [table,after,more]=body?.split(end) || [];
   const bad=()=>{throw Error('README index differs from archive.py. No changes made.');};
-  if (extra!==undefined || more!==undefined || after===undefined) bad();
+  if (extra!==undefined || more!==undefined || after===undefined || before.includes(end) || after.includes(start)) bad();
   const rows=[];
   for (const line of table.split('\n')) {
     const m=line.match(/^\| (\d+) \| \[(.+)\]\(https:\/\/leetcode\.com\/problems\/([^/]+)\/\) \| (Easy|Medium|Hard) \| \[Code\]\(solutions\/([^/]+)\/[^/]+\/Solution\.(\w+)\) \|$/);
@@ -52,11 +54,26 @@ export function readIndex(readme) {
     check(row);
     rows.push(row);
   }
-  if (!rows.length || new Set(rows.map(r=>r.id)).size!==rows.length || table!=='\n'+index(rows)+'\n') bad();
+  if (new Set(rows.map(r=>r.id)).size!==rows.length || table!=='\n'+index(rows)+'\n') bad();
   return {before,after,rows};
 }
+// Use an existing index verbatim, or append an empty index without altering existing prose.
+export function prepare(readme,files) {
+  if (readme.includes(start)||readme.includes(end)) {
+    const parsed=readIndex(readme);
+    const expected=parsed.rows.flatMap(r=>[path(r),folder(r)+'/problem.json']);
+    const actual=files.filter(p=>/^solutions\/[^/]+\/[^/]+\/(?:Solution\.\w+|problem\.json)$/.test(p));
+    const known=new Set(expected), existing=new Set(actual);
+    if(expected.some(p=>!existing.has(p))||actual.some(p=>!known.has(p))) throw Error('Archive files and README index disagree. Repair the index first.');
+    return readme;
+  }
+  if(files.some(p=>p==='solutions'||p.startsWith('solutions/'))) throw Error('This repository already contains a solutions folder without a compatible index. Choose a dedicated repository.');
+  return (readme ? readme.replace(/\s*$/,'')+'\n\n' : '# My LeetCode solutions\n\n')+
+    '## Browse by topic\n\n'+start+'\n'+index([])+'\n'+end+'\n';
+}
 export function plan(readme,files,item) {
-  const {code,attempts,...row}=item;
+  const {code,id,title,topic,slug,difficulty,extension}=item;
+  const row={id,title,topic,slug,difficulty,extension};
   check(row);
   const {before,after,rows}=readIndex(readme);
   if (rows.some(r=>r.id===row.id || r.slug===row.slug)) return {count:rows.length,duplicate:true,files:[]};
